@@ -1,7 +1,6 @@
 import torch
 import torch.nn as nn
 
-
 class AmmoniaRNN(nn.Module):
     
     def __init__(self, 
@@ -15,12 +14,7 @@ class AmmoniaRNN(nn.Module):
                  with_embeddings = False, cat_dims = None, embedding_dims = None):
         
         super(AmmoniaRNN, self).__init__()
-        self.input_size = input_size
-        self.output_size = output_size
-        self.hidden_size = hidden_size
-        self.num_layers = num_layers
-        self.nonlinearity = nonlinearity
-        self.bidirectional = bidirectional
+        
         self.mlp = mlp
         self.with_embeddings = with_embeddings
 
@@ -28,7 +22,6 @@ class AmmoniaRNN(nn.Module):
         
         if (self.with_embeddings):
        
-            # Create an embedding layer for each categorical variable
             self.embeddings = nn.ModuleList([
                 nn.Embedding(num_embeddings = cat_dim, embedding_dim = embed_dim)
                 for cat_dim, embed_dim in zip(cat_dims, embedding_dims)
@@ -36,14 +29,12 @@ class AmmoniaRNN(nn.Module):
             
             input_size = input_size - len(cat_dims) + sum(embedding_dims)           
         
-        # RNN layer
         self.rnn = nn.RNN(input_size, 
                           hidden_size, 
                           num_layers = num_layers,
                           nonlinearity = nonlinearity, 
                           bidirectional = bidirectional)    
         
-        # Fully connected layer(s)
         if self.mlp:
             self.fc1 = nn.Linear(hidden_size * D, 6)
             self.relu = nn.ReLU()
@@ -58,13 +49,10 @@ class AmmoniaRNN(nn.Module):
             x_continuous = x[0]
             x_categoricals = x[1]
             
-            # Get embeddings for each categorical variable
             x_embeds = [embed(x_cat) for embed, x_cat in zip(self.embeddings, x_categoricals)]
             
-            # Concatenate all embeddings with the continuous features
             x = torch.cat([x_continuous] + x_embeds, dim = -1)
         
-        # Forward pass through RNN
         h, _ = self.rnn(x)
 
         if self.mlp:
