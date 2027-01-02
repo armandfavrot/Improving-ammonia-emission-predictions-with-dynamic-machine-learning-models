@@ -115,9 +115,10 @@ df_mae$model = factor (df_mae$model, levels = models, labels = labels)
 df_mae$institute = factor (df_mae$inst, levels = rev(names(sizes)),
                            labels = rev(paste0(names(sizes), " (", as.integer(sizes), ")")))
 
+colors = c("#436480", "#bc6426", "#268467", "#8d487f")
 figure = ggplot (df_mae, aes (x = institute, y = MAE, color = model, shape = model)) +
     geom_point (size = 2.6, position = position_dodge (width = 0.65)) +
-    scale_color_manual (values = c("#436480", "#bc6426", "#268467", "#8d487f")) +
+    scale_color_manual (values = colors) +
     scale_y_continuous (limits = c(0, NA)) +
     coord_flip () +
     labs (y = "MAE of final cumulative emissions (kg N/ha)", x = "Held-out institute (trials)",
@@ -133,5 +134,29 @@ if (preview) {
 # Keep the last complete figure if the next update reaches the time limit.
 pdf_file = file.path (results, "mae_by_institute.pdf")
 tmp_file = tempfile (tmpdir = results, fileext = ".pdf")
-ggsave (tmp_file, figure, width = 8, height = max(3, 1.8 + 0.4 * length(sizes)))
+height = max(3, 1.8 + 0.4 * length(sizes))
+ggsave (tmp_file, figure, device = cairo_pdf, width = 8, height = height)
 stopifnot (file.rename (tmp_file, pdf_file))
+
+if (!preview) {
+    ggsave (file.path (results, "mae_by_institute.png"), figure, width = 8, height = height, dpi = 300)
+
+    # Each institute contributes one MAE per model regardless of its trial count.
+    # Overlay all observations, including those beyond the whiskers.
+    boxplots = ggplot (df_mae, aes (x = as.numeric(model), y = MAE, group = model)) +
+        geom_boxplot (aes (fill = model), width = 0.38, alpha = 0.35, outlier.shape = NA) +
+        geom_point (aes (color = model), shape = 16, size = 2.2,
+                    position = position_jitter (width = 0.13, height = 0, seed = 123)) +
+        scale_color_manual (values = colors) +
+        scale_fill_manual (values = colors) +
+        scale_x_continuous (breaks = seq_along(labels), labels = labels, limits = c(0.5, 4.5)) +
+        scale_y_continuous (limits = c(0, NA), breaks = seq(0, 25, 5),
+                            expand = expansion (mult = c(0, 0.06))) +
+        labs (x = NULL, y = "MAE of final cumulative emissions (kg N/ha)") +
+        theme_classic (base_size = 11) +
+        theme (legend.position = "none", axis.text = element_text (color = "black"),
+               panel.grid.major.y = element_line (color = "grey90", linewidth = 0.3))
+
+    ggsave (file.path (results, "mae_boxplots.pdf"), boxplots, device = cairo_pdf, width = 7.2, height = 4.5)
+    ggsave (file.path (results, "mae_boxplots.png"), boxplots, width = 7.2, height = 4.5, dpi = 300)
+}

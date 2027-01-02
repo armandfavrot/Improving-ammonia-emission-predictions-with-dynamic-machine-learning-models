@@ -11,6 +11,7 @@ Rscript 01_prepare_data.R
 Rscript 02_static_rf.R
 python3 03_static_nn.py
 Rscript 04_results.R
+Rscript 05_figure.R
 ```
 
 Le script 01 prépare les fichiers `data_static_rf.Rdata` et `data_static_nn.csv`. Il recalcule la durée, la réponse et les 18 moyennes météo à partir des seules observations conservées. Il reprend les six fenêtres de l’article et la convention d’interpolation horaire du [notebook de préparation](../../02_scripts/00_data_preparation/data_preparation_2.ipynb).
@@ -35,6 +36,12 @@ python3 03_static_nn.py --device cuda
 ```
 
 Les partitions vont de 1 à 15. L’option `--sample 2 3 4` permet d’en choisir plusieurs. Rapatrier les fichiers `results/static_nn_12_1.csv` à `results/static_nn_12_15.csv` sur la machine qui contient les prédictions historiques avant de lancer le script 04. Un tour interrompu redémarre à la première époque. Pour refaire un tour déjà terminé, déplacer son CSV hors de `results/`.
+
+## Figure pour l’annexe
+
+Une fois les CSV disponibles, `Rscript 05_figure.R` suffit pour recréer [le PDF](results/mae_comparison.pdf) et [le PNG à 300 dpi](results/mae_comparison.png). Le script vérifie les moyennes du tableau récapitulatif à partir des 15 jeux de test.
+
+**Légende proposée** — Mean absolute error (MAE) of cumulative ammonia emissions at the last observation up to 78 h after application (~72 h) and at the original trial endpoint. Each point shows the mean MAE across 15 test sets. Within each test set, both endpoints were evaluated on the same 74 trials.
 
 ## Interprétation
 

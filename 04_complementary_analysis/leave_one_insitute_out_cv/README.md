@@ -59,5 +59,6 @@ Les hyperparamètres sont ceux retenus dans l’étude initiale. La préparation
 Le script 04 compare les quatre modèles au dernier temps observé de chaque essai. Les MAE sont exprimées en kg N/ha.
 
 - `results/final_predictions.csv` contient une ligne par essai et par modèle, avec le cumul observé, le cumul prédit et l’erreur absolue.
-- `results/mae_by_institute.csv` et `results/mae_by_institute.pdf` donnent les MAE par institut, avec les effectifs.
+- `results/mae_by_institute.csv` donne les MAE par institut, avec les effectifs. La figure est disponible en [PDF](results/mae_by_institute.pdf) et en [PNG à 300 dpi](results/mae_by_institute.png). Pour la régénérer à partir des prédictions enregistrées, lancer `Rscript 04_results.R` depuis ce dossier.
+- Les boxplots ([PDF](results/mae_boxplots.pdf) et [PNG à 300 dpi](results/mae_boxplots.png)) présentent la distribution des 13 MAE par modèle. Chaque point correspond à un institut, quel que soit son nombre d’essais. La ligne centrale indique la médiane et la boîte couvre les deux quartiles centraux. Les moustaches vont jusqu’aux valeurs observées les plus éloignées situées à moins de 1,5 fois l’écart interquartile des bords de la boîte.
 - `results/summary.csv` compare la moyenne des MAE des 15 jeux de test initiaux, la MAE donnant le même poids à chacun des 699 essais et la moyenne donnant le même poids à chacun des 13 instituts.

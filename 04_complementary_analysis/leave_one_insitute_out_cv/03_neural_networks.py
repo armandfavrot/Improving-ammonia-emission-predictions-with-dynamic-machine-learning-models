@@ -38,10 +38,18 @@ def prepare_static_nn(data):
     return x_cont, x_cat, y
 
 
-def prepare_rnn(data):
+def prepare_sequence(group):
 
     continuous = ['ct', 'dt', 'air.temp', 'wind.2m', 'rain.rate', 'tan.app',
                   'app.rate', 'man.dm', 'man.ph', 't.incorp']
+
+    x_cont = torch.tensor (group[continuous].values, dtype = torch.float32, device = device)
+    x_cat = torch.tensor (group[categorical].values, dtype = torch.long, device = device)
+    y = torch.tensor (group['delta_e.cum'].values, dtype = torch.float32, device = device)
+    return x_cont, x_cat, y
+
+
+def prepare_rnn(data):
 
     # Keep the original pmid to assign all versions of a trial to the same subset.
     data = data.copy()
@@ -51,11 +59,8 @@ def prepare_rnn(data):
     data = data.sort_values (['sequence', 'ct'])
 
     sequences = []
-    for pmid, group in data.groupby ('sequence', sort = False):
-        x_cont = torch.tensor (group[continuous].values, dtype = torch.float32, device = device)
-        x_cat = torch.tensor (group[categorical].values, dtype = torch.long, device = device)
-        y = torch.tensor (group['delta_e.cum'].values, dtype = torch.float32, device = device)
-        sequences.append ((x_cont, x_cat, y))
+    for _, group in data.groupby ('sequence', sort = False):
+        sequences.append (prepare_sequence (group))
 
     return sequences
 
@@ -180,6 +185,21 @@ def static_nn_12(data, filename):
     return df_res, best_epoch, mae_best
 
 
+@torch.no_grad()
+def predict_rnn_test(model, data_test):
+
+    # Keep predictions attached to their trial even when pmids have different lengths.
+    predictions = []
+    for _, trial in data_test.sort_values (['pmid', 'ct']).groupby ('pmid', sort = False):
+        x_cont, x_cat, _ = prepare_sequence (trial)
+        tmp = trial[['inst', 'pmid', 'ct', 'e.cum']].copy()
+        tmp['prediction_delta_ecum'] = predict (model, x_cont, x_cat).cpu().numpy()
+        tmp['prediction_ecum'] = tmp['prediction_delta_ecum'].cumsum()
+        predictions.append (tmp)
+
+    return pd.concat (predictions, ignore_index = True)
+
+
 def rnn_9_data_a(data, filename):
 
     model = AmmoniaRNN (input_size = 13, output_size = 1, hidden_size = 512,
@@ -194,16 +214,7 @@ def rnn_9_data_a(data, filename):
 
     # Only use the original time sequences for the held-out institute.
     data_test = data[(data['subset'] == 'test') & (data['interpolation'] == 'no')]
-    data_test = data_test.sort_values (['pmid', 'ct'])
-    df_res = data_test[['inst', 'pmid', 'ct', 'e.cum']].copy()
-
-    with torch.no_grad():
-        predictions = []
-        for x_cont, x_cat, _ in prepare_rnn (data_test):
-            predictions.append (predict (model, x_cont, x_cat))
-
-        df_res['prediction_delta_ecum'] = torch.cat (predictions).cpu().numpy()
-        df_res['prediction_ecum'] = df_res.groupby ('pmid')['prediction_delta_ecum'].cumsum()
+    df_res = predict_rnn_test (model, data_test)
 
     return df_res, best_epoch, mae_best
 
